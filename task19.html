@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Expense Tracker</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2563eb;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: gray;
+            margin-bottom: 25px;
+        }
+
+        .budget-section, .expense-form {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin: 12px 0 6px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .add-btn {
+            width: 100%;
+            margin-top: 15px;
+            background: #2563eb;
+            color: white;
+        }
+
+        .add-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .card {
+            background: #eff6ff;
+            padding: 18px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .card h3 {
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .card p {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2563eb;
+            overflow-wrap: anywhere;
+        }
+
+        .filter-section {
+            margin: 20px 0;
+        }
+
+        .expense-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            background: #f8fafc;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #2563eb;
+        }
+
+        .expense-info {
+            overflow-wrap: anywhere;
+        }
+
+        .expense-info p {
+            color: #666;
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
+        .delete-btn {
+            background: #ef4444;
+            color: white;
+            padding: 8px 12px;
+        }
+
+        .delete-btn:hover {
+            background: #dc2626;
+        }
+
+        #expenseList {
+            margin-top: 15px;
+        }
+
+        .empty {
+            text-align: center;
+            color: gray;
+            padding: 20px;
+        }
+
+        .budget-status {
+            margin-top: 10px;
+            color: #555;
+        }
+
+        @media(max-width: 450px) {
+            .expense-item {
+                align-items: flex-start;
+            }
+
+            .summary {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Daily Expense Tracker</h1>
+    <p class="subtitle">Track your daily spending easily!</p>
+
+    <!-- Monthly Budget -->
+    <div class="budget-section">
+        <h3>Set Monthly Budget</h3>
+
+        <label>Monthly Budget (₹)</label>
+        <input type="number" id="budget" placeholder="Enter your budget">
+
+        <p class="budget-status" id="remaining">
+            Remaining Balance: ₹0
+        </p>
+    </div>
+
+    <!-- Expense Form -->
+    <div class="expense-form">
+
+        <h3>Add New Expense</h3>
+
+        <label>Expense Name</label>
+        <input type="text" id="expenseName"
+               placeholder="Enter expense name">
+
+        <label>Amount (₹)</label>
+        <input type="number" id="expenseAmount"
+               placeholder="Enter amount" min="0.01" step="0.01">
+
+        <label>Category</label>
+        <select id="expenseCategory">
+            <option value="Food">Food</option>
+            <option value="Travel">Travel</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Other">Other</option>
+        </select>
+
+        <button class="add-btn" onclick="addExpense()">
+            + Add Expense
+        </button>
+
+    </div>
+
+    <!-- Summary -->
+    <div class="summary">
+
+        <div class="card">
+            <h3>Total Expenses</h3>
+            <p id="total">₹0</p>
+        </div>
+
+        <div class="card">
+            <h3>Highest Expense</h3>
+            <p id="highest">₹0</p>
+        </div>
+
+    </div>
+
+    <!-- Filter -->
+    <div class="filter-section">
+
+        <h3>Filter Expenses</h3>
+
+        <select id="filterCategory" onchange="displayExpenses()">
+            <option value="All">All Categories</option>
+            <option value="Food">Food</option>
+            <option value="Travel">Travel</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Other">Other</option>
+        </select>
+
+    </div>
+
+    <!-- Expense List -->
+    <h3>Your Expenses</h3>
+
+    <div id="expenseList"></div>
+
+</div>
+
+<script>
+
+    let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+
+    let budget = Number(localStorage.getItem("budget")) || 0;
+
+    document.getElementById("budget").value = budget || "";
+
+    // Save data
+    function saveData() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        localStorage.setItem("budget", budget);
+    }
+
+    // Add Expense
+    function addExpense() {
+
+        const name = document.getElementById("expenseName").value.trim();
+
+        const amount = Number(document.getElementById("expenseAmount").value);
+
+        const category = document.getElementById("expenseCategory").value;
+
+        if (name === "" || !Number.isFinite(amount) || amount <= 0) {
+            alert("Please enter a valid expense name and amount!");
+            return;
+        }
+
+        const expense = {
+            id: Date.now(),
+            name: name,
+            amount: amount,
+            category: category
+        };
+
+        expenses.push(expense);
+
+        saveData();
+
+        document.getElementById("expenseName").value = "";
+        document.getElementById("expenseAmount").value = "";
+
+        displayExpenses();
+    }
+
+    // Delete Expense
+    function deleteExpense(id) {
+
+        expenses = expenses.filter(function(expense) {
+            return expense.id !== id;
+        });
+
+        saveData();
+
+        displayExpenses();
+    }
+
+    // Set Budget
+    document.getElementById("budget").addEventListener("input", function() {
+
+        const value = this.value;
+
+        if (value.trim() === "" || !Number.isFinite(Number(value)) || Number(value) < 0) {
+            budget = 0;
+        } else {
+            budget = Number(value);
+        }
+
+        saveData();
+        updateSummary();
+    });
+
+    // Display Expenses
+    function displayExpenses() {
+
+        const list = document.getElementById("expenseList");
+
+        const filter = document.getElementById("filterCategory").value;
+
+        list.innerHTML = "";
+
+        const filteredExpenses = expenses.filter(function(expense) {
+            return filter === "All" || expense.category === filter;
+        });
+
+        if (filteredExpenses.length === 0) {
+
+            list.innerHTML = '<p class="empty">No expenses found!</p>';
+
+        } else {
+
+            filteredExpenses.forEach(function(expense) {
+
+                const item = document.createElement("div");
+
+                item.className = "expense-item";
+
+                const info = document.createElement("div");
+                info.className = "expense-info";
+
+                const expenseTitle = document.createElement("strong");
+                expenseTitle.textContent = expense.name;
+
+                const details = document.createElement("p");
+                details.textContent = expense.category + " | ₹" + expense.amount.toFixed(2);
+
+                info.appendChild(expenseTitle);
+                info.appendChild(details);
+
+                const deleteButton = document.createElement("button");
+                deleteButton.className = "delete-btn";
+                deleteButton.textContent = "Delete";
+
+                deleteButton.addEventListener("click", function() {
+                    deleteExpense(expense.id);
+                });
+
+                item.appendChild(info);
+                item.appendChild(deleteButton);
+
+                list.appendChild(item);
+
+            });
+
+        }
+
+        updateSummary();
+    }
+
+    // Calculate Total and Highest Expense
+    function updateSummary() {
+
+        const total = expenses.reduce(function(sum, expense) {
+            return sum + expense.amount;
+        }, 0);
+
+        const highest = expenses.length > 0
+            ? Math.max(...expenses.map(expense => expense.amount))
+            : 0;
+
+        const remaining = budget - total;
+
+        document.getElementById("total").textContent =
+            "₹" + total.toFixed(2);
+
+        document.getElementById("highest").textContent =
+            "₹" + highest.toFixed(2);
+
+        document.getElementById("remaining").textContent =
+            "Remaining Balance: ₹" + remaining.toFixed(2);
+    }
+
+    // Initial Display
+    displayExpenses();
+
+</script>
+
+</body>
+</html>
